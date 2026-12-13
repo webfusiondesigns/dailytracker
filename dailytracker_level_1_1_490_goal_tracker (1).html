@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DailyTracker" />
+  <meta id="themeColorMeta" name="theme-color" content="#F7C927" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2309090b'/%3E%3Cpath d='M168 112h176M168 400h176M192 112v56c0 36 28 66 64 88-36 22-64 52-64 88v56M320 112v56c0 36-28 66-64 88 36 22 64 52 64 88v56' fill='none' stroke='%23F7C927' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2309090b'/%3E%3Cpath d='M168 112h176M168 400h176M192 112v56c0 36 28 66 64 88-36 22-64 52-64 88v56M320 112v56c0 36-28 66-64 88 36 22 64 52 64 88v56' fill='none' stroke='%23F7C927' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>DailyTracker — Level 1-1,490 Goal Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-gold: linear-gradient(145deg, #f8e275 0%, #f7c308 38%, #d29d16 75%, #c78903 100%);
+      --bg-green: linear-gradient(145deg, #4ade80 0%, #22c55e 45%, #16a34a 80%, #15803d 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #09090b;
+      overflow-x: hidden;
+    }
+
+    body {
+      background: var(--bg-gold);
+      background-attachment: fixed;
+      transition: background 0.6s ease;
+    }
+
+    body.goal-completed-bg {
+      background: var(--bg-green);
+      background-attachment: fixed;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.32);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(0, 0, 0, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+    }
+
+    .glass-card-strong {
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(0, 0, 0, 0.18);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+    }
+
+    .complete-btn {
+      border-radius: 4px !important;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .complete-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* XP Bar states */
+    .xp-bar-fill {
+      background: linear-gradient(90deg, #111827 0%, #374151 60%, #000000 100%);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.5s ease, box-shadow 0.5s ease;
+    }
+    .xp-bar-fill.xp-completed {
+      background: linear-gradient(90deg, #065f46 0%, #10b981 55%, #34d399 100%);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+    }
+
+    /* Timer Progress Bar */
+    .timer-bar-fill {
+      transition: width 0.4s linear, background 0.4s ease;
+    }
+
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+    }
+    .urgent-pulse {
+      animation: pulseUrgent 1.5s infinite;
+    }
+
+    /* Safe area bottom padding for iOS/Android */
+    .safe-pb {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    .safe-pt {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-dvh flex flex-col items-center">
+
+  <!-- Toast / Reminder Notification Banner -->
+  <div id="toastContainer" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Opening Welcome Modal -->
+  <div id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle"
+    class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-amber-100 border-2 border-black p-6 shadow-2xl text-center space-y-4 text-black">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-black text-amber-300 shadow-lg mx-auto">
+        <i data-lucide="hourglass" class="w-7 h-7"></i>
+      </div>
+      <h2 id="welcomeModalTitle" class="text-xl font-black tracking-tight text-black">Welcome to the DailyTracker app.</h2>
+      <div class="space-y-2.5 text-sm font-semibold text-black/85 leading-relaxed bg-white/60 rounded-xl p-4 border border-black/15">
+        <p>Players will have the ability to track their daily goals and view their progress through leveling.</p>
+        <p>Players will begin at level 1 and reach the mastery level of 1,490 while making improvements everyday. Hope Players enjoy!</p>
+      </div>
+      <button id="btnEnterApp" type="button"
+        class="w-full py-3.5 rounded-xl bg-black text-amber-300 font-extrabold text-sm tracking-wide shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        Continue to DailyTracker
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Mobile Shell -->
+  <div class="w-full max-w-md min-h-dvh flex flex-col px-4 safe-pt safe-pb">
+
+    <!-- Authentication View -->
+    <section id="authView" class="flex-1 flex flex-col justify-center py-6">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-black text-amber-300 shadow-lg mb-3">
+          <i data-lucide="hourglass" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-3xl font-black tracking-tight text-black">DailyTracker</h1>
+        <p class="text-sm font-semibold text-black/80 mt-1">Level 1 to 1,490 &bull; Timed Goal Tracker</p>
+      </div>
+
+      <div class="glass-card-strong rounded-2xl p-5">
+        <!-- Auth Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 bg-black/10 p-1 rounded-xl mb-5">
+          <button id="tabRegister" type="button" class="py-2.5 text-sm font-bold rounded-lg bg-black text-amber-300 transition">
+            Create Account
+          </button>
+          <button id="tabLogin" type="button" class="py-2.5 text-sm font-bold rounded-lg text-black hover:bg-black/5 transition">
+            Sign In
+          </button>
+        </div>
+
+        <!-- Create Account Form -->
+        <form id="registerForm" class="space-y-4">
+          <div>
+            <label for="regUsername" class="block text-xs font-extrabold uppercase tracking-wider text-black/80 mb-1.5">
+              Create Username
+            </label>
+            <input id="regUsername" name="username" type="text" required minlength="3" maxlength="24" autocomplete="username"
+              class="w-full px-3.5 py-3 rounded-xl bg-white/80 border border-black/20 text-sm font-bold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-black"
+              placeholder="e.g. alex_daily" />
+            <p class="text-[11px] font-medium text-black/70 mt-1">3–24 characters (letters, numbers, underscores, or hyphens).</p>
+          </div>
+
+          <div>
+            <label for="regPassword" class="block text-xs font-extrabold uppercase tracking-wider text-black/80 mb-1.5">
+              Create Password
+            </label>
+            <div class="relative">
+              <input id="regPassword" name="password" type="password" required minlength="4" autocomplete="new-password"
+                class="w-full px-3.5 py-3 pr-11 rounded-xl bg-white/80 border border-black/20 text-sm font-semibold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="Min 4 characters" />
+              <button type="button" data-toggle-pw="regPassword" aria-label="Toggle password visibility"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-black/60 hover:text-black p-1">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Required Save Credentials Box -->
+          <div id="credSaveNotice" class="rounded-xl bg-black text-amber-300 p-3 space-y-2.5 border border-black/20 transition-all">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2 min-w-0">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-300 mt-0.5"></i>
+                <span id="credSaveNoticeText" class="text-[11px] font-bold leading-snug">Save your username &amp; password before continuing — you need them to log back in.</span>
+              </div>
+              <button id="btnCopyCreds" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-amber-300 text-black text-[11px] font-extrabold shrink-0 flex items-center gap-1 active:scale-95 transition">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copy
+              </button>
+            </div>
+            <label for="confirmSaveCreds" class="flex items-center gap-2 pt-2 border-t border-white/15 cursor-pointer select-none">
+              <input id="confirmSaveCreds" type="checkbox" required
+                class="w-4 h-4 rounded accent-amber-300 shrink-0 cursor-pointer" />
+              <span class="text-[11px] font-bold text-white/95">I have saved my username and password to log back in.</span>
+            </label>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-xl bg-black text-amber-300 font-extrabold text-sm tracking-wide shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            Create Goal Account
+          </button>
+        </form>
+
+        <!-- Sign In Form -->
+        <form id="loginForm" class="space-y-4 hidden">
+          <div>
+            <label for="loginUsername" class="block text-xs font-extrabold uppercase tracking-wider text-black/80 mb-1.5">
+              Username
+            </label>
+            <input id="loginUsername" name="username" type="text" required autocomplete="username"
+              class="w-full px-3.5 py-3 rounded-xl bg-white/80 border border-black/20 text-sm font-bold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-black"
+              placeholder="Enter your username" />
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-xs font-extrabold uppercase tracking-wider text-black/80 mb-1.5">
+              Password
+            </label>
+            <div class="relative">
+              <input id="loginPassword" name="password" type="password" required autocomplete="current-password"
+                class="w-full px-3.5 py-3 pr-11 rounded-xl bg-white/80 border border-black/20 text-sm font-semibold text-black placeholder:text-black/40 focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="Enter your password" />
+              <button type="button" data-toggle-pw="loginPassword" aria-label="Toggle password visibility"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-black/60 hover:text-black p-1">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-xl bg-black text-amber-300 font-extrabold text-sm tracking-wide shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            Unlock Account
+          </button>
+        </form>
+
+        <!-- Saved Accounts Quick-List (if any exist on device) -->
+        <div id="savedAccountsBox" class="hidden mt-5 pt-4 border-t border-black/15">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-black/70 mb-2">Accounts on this device</p>
+          <div id="savedAccountsList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Application View -->
+    <section id="appView" class="hidden flex-1 flex flex-col gap-3.5 pb-4">
+
+      <!-- Top Bar -->
+      <header class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-black text-amber-300 flex items-center justify-center shrink-0 shadow">
+            <i data-lucide="hourglass" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="headerName" class="text-base font-black text-black truncate">Goal Seeker</h2>
+              <span id="rankBadge" class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-black text-amber-300 shrink-0">Novice</span>
+            </div>
+            <button id="btnCopyActiveUser" type="button" title="Copy your username"
+              class="flex items-center gap-1 text-[11px] font-mono font-bold text-black/75 hover:text-black transition">
+              <span id="headerUsername">@player</span>
+              <i data-lucide="copy" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnInstallPwa" type="button" title="Install App (PWA)"
+            class="h-10 px-2.5 rounded-xl glass-card flex items-center justify-center gap-1 text-xs font-extrabold text-black active:scale-95 transition">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span id="installBtnLabel">Install</span>
+          </button>
+          <button id="btnSoundToggle" type="button" title="Toggle Reminder Sound"
+            class="w-10 h-10 rounded-xl glass-card flex items-center justify-center text-black active:scale-95 transition">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btnLogout" type="button" title="Sign Out"
+            class="w-10 h-10 rounded-xl glass-card flex items-center justify-center text-black active:scale-95 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Level 1 to 1,490 & XP Bar Card -->
+      <div class="glass-card-strong rounded-2xl p-4">
+        <div class="flex items-end justify-between mb-2">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-black/70">Current Level</span>
+            <div class="flex items-baseline gap-1.5">
+              <span id="levelDisplay" class="text-3xl font-black text-black leading-none">1</span>
+              <span class="text-xs font-bold text-black/70">/ 1,490</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="xpStatusPill" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-black/10 text-black mb-1">
+              In Progress
+            </span>
+            <p class="text-xs font-extrabold text-black">
+              <span id="xpCurrent">0</span> / <span id="xpNeeded">100</span> XP
+            </p>
+          </div>
+        </div>
+
+        <!-- XP Bar (changes color when goal completed) -->
+        <div class="w-full h-4 rounded-full bg-black/15 overflow-hidden p-0.5 border border-black/15">
+          <div id="xpBarFill" class="xp-bar-fill h-full rounded-full" style="width: 0%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between mt-2 text-[11px] font-bold text-black/75">
+          <span>Total XP: <strong id="totalXpDisplay" class="text-black">0</strong></span>
+          <span>Goals Completed: <strong id="goalsCountDisplay" class="text-black">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Reminder Alert Banner (Dynamic) -->
+      <div id="reminderBanner" class="hidden rounded-xl bg-black text-amber-300 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-md">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="bell-ring" class="w-4 h-4 shrink-0 text-amber-300"></i>
+          <p id="reminderBannerText" class="text-xs font-bold truncate">Time is running low! Complete your goal target.</p>
+        </div>
+        <button id="btnDismissBanner" type="button" class="text-xs font-extrabold underline shrink-0">OK</button>
+      </div>
+
+      <!-- Active Goal & Timer Card -->
+      <div id="activeGoalCard" class="glass-card-strong rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-black/75 flex items-center gap-1.5">
+            <i data-lucide="target" class="w-3.5 h-3.5"></i>
+            Active Goal &amp; Timer
+          </span>
+          <span id="goalStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-black text-amber-300">
+            Ready
+          </span>
+        </div>
+
+        <!-- When NO active goal is running: Setup Form -->
+        <form id="goalSetupForm" class="space-y-3">
+          <div>
+            <label for="goalTitleInput" class="block text-xs font-extrabold text-black/80 mb-1">Goal Target</label>
+            <input id="goalTitleInput" type="text" required maxlength="80"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white/80 border border-black/20 text-sm font-bold text-black placeholder:text-black/45 focus:outline-none focus:ring-2 focus:ring-black"
+              placeholder="e.g. Finish 30-min workout or study chapter" />
+          </div>
+
+          <!-- Custom Time Input -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-extrabold text-black/80">Set Completion Time</label>
+              <div class="flex gap-1">
+                <button type="button" data-preset="0,5,0" class="preset-btn px-2 py-0.5 rounded-md bg-black/10 hover:bg-black/20 text-[11px] font-bold text-black">5m</button>
+                <button type="button" data-preset="0,25,0" class="preset-btn px-2 py-0.5 rounded-md bg-black/10 hover:bg-black/20 text-[11px] font-bold text-black">25m</button>
+                <button type="button" data-preset="1,0,0" class="preset-btn px-2 py-0.5 rounded-md bg-black/10 hover:bg-black/20 text-[11px] font-bold text-black">1h</button>
+                <button type="button" data-preset="24,0,0" class="preset-btn px-2 py-0.5 rounded-md bg-black/10 hover:bg-black/20 text-[11px] font-bold text-black">24h</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-white/75 border border-black/20 rounded-xl px-2.5 py-2 text-center">
+                <input id="inputHours" type="number" min="0" max="999" value="0" aria-label="Hours"
+                  class="w-full bg-transparent text-center text-lg font-black text-black focus:outline-none" />
+                <span class="block text-[10px] font-extrabold uppercase text-black/65">Hours</span>
+              </div>
+              <div class="bg-white/75 border border-black/20 rounded-xl px-2.5 py-2 text-center">
+                <input id="inputMinutes" type="number" min="0" max="59" value="25" aria-label="Minutes"
+                  class="w-full bg-transparent text-center text-lg font-black text-black focus:outline-none" />
+                <span class="block text-[10px] font-extrabold uppercase text-black/65">Minutes</span>
+              </div>
+              <div class="bg-white/75 border border-black/20 rounded-xl px-2.5 py-2 text-center">
+                <input id="inputSeconds" type="number" min="0" max="59" value="0" aria-label="Seconds"
+                  class="w-full bg-transparent text-center text-lg font-black text-black focus:outline-none" />
+                <span class="block text-[10px] font-extrabold uppercase text-black/65">Seconds</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reminder & XP Reward Row -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="reminderRule" class="block text-[11px] font-extrabold text-black/80 mb-1">Remind Before End</label>
+              <select id="reminderRule"
+                class="w-full px-2.5 py-2.5 rounded-xl bg-white/80 border border-black/20 text-xs font-bold text-black focus:outline-none">
+                <option value="25">At 25% time left</option>
+                <option value="50">At 50% time left</option>
+                <option value="60s">1 min remaining</option>
+                <option value="10s">10 sec remaining</option>
+              </select>
+            </div>
+            <div>
+              <label for="goalDifficulty" class="block text-[11px] font-extrabold text-black/80 mb-1">Goal XP Reward</label>
+              <select id="goalDifficulty"
+                class="w-full px-2.5 py-2.5 rounded-xl bg-white/80 border border-black/20 text-xs font-bold text-black focus:outline-none">
+                <option value="100">Standard (+100 XP)</option>
+                <option value="250">Hard (+250 XP)</option>
+                <option value="500">Epic (+500 XP)</option>
+                <option value="1500">Legendary (+1,500 XP)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3.5 rounded-xl bg-black text-amber-300 font-extrabold text-sm tracking-wide shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            Start Goal &amp; Countdown
+          </button>
+        </form>
+
+        <!-- When an active goal IS running or completed -->
+        <div id="activeGoalRunning" class="hidden space-y-3.5">
+          <div>
+            <p id="activeGoalTitle" class="text-lg font-black text-black leading-snug break-words">My Goal</p>
+            <p id="activeGoalMeta" class="text-xs font-bold text-black/75 mt-0.5">Reward: +100 XP</p>
+          </div>
+
+          <!-- Countdown Display -->
+          <div id="timerBox" class="rounded-2xl bg-black/10 border border-black/15 p-3.5 text-center">
+            <span class="block text-[10px] font-extrabold uppercase tracking-widest text-black/70">Time Remaining</span>
+            <div id="countdownDisplay" class="text-4xl font-black font-mono tracking-tight text-black my-1">00:25:00</div>
+            <span id="reminderStatusText" class="text-[11px] font-bold text-black/75">Reminder armed</span>
+          </div>
+
+          <!-- Visual Completion & Time Progression Bar -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-extrabold text-black">
+              <span>Completion Time Progress</span>
+              <span id="timerProgressPct">0%</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full bg-black/15 overflow-hidden border border-black/15 p-0.5">
+              <div id="timerProgressBar" class="timer-bar-fill h-full rounded-full bg-black" style="width: 0%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold text-black/70">
+              <span id="elapsedLabel">Elapsed: 00:00:00</span>
+              <span id="totalTargetLabel">Target: 00:25:00</span>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="space-y-2 pt-1">
+            <!-- Completion Button: border-radius <= 5px -->
+            <button id="btnCompleteGoal" type="button"
+              class="complete-btn w-full py-3.5 bg-black text-white font-black text-sm tracking-wide shadow-lg flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+              Complete Goal Target
+            </button>
+
+            <div id="runningSecondaryControls" class="grid grid-cols-2 gap-2">
+              <button id="btnPauseResume" type="button"
+                class="py-2.5 rounded-xl bg-white/70 border border-black/20 text-xs font-extrabold text-black flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                Pause
+              </button>
+              <button id="btnCancelGoal" type="button"
+                class="py-2.5 rounded-xl bg-white/70 border border-black/20 text-xs font-extrabold text-black flex items-center justify-center gap-1.5 active:scale-95 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                New / Reset
+              </button>
+            </div>
+
+            <button id="btnNextGoal" type="button"
+              class="hidden w-full py-3 rounded-xl bg-black text-emerald-300 font-extrabold text-sm tracking-wide shadow flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Start Next Goal (Return to Gold)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Completed / History Card -->
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-black/80 flex items-center gap-1.5">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            Goal Log
+          </h3>
+          <button id="btnClearHistory" type="button" class="text-[11px] font-bold text-black/70 hover:text-black underline">
+            Clear
+          </button>
+        </div>
+        <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto no-scrollbar">
+          <p class="text-xs font-semibold text-black/65 text-center py-3">No goals completed yet. Start your first timer above!</p>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- PWA Install & Offline Guide Modal -->
+  <div id="pwaModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-amber-100 border-2 border-black p-5 shadow-2xl space-y-4 text-black">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-black text-amber-300 flex items-center justify-center">
+            <i data-lucide="smartphone" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black">Install DailyTracker App</h3>
+            <p class="text-[11px] font-bold text-black/70">Add to your phone's Home Screen</p>
+          </div>
+        </div>
+        <button id="btnClosePwaModal" type="button" aria-label="Close modal" class="w-8 h-8 rounded-lg bg-black/10 flex items-center justify-center font-bold">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="nativeInstallBox" class="hidden bg-black/10 rounded-xl p-3 border border-black/15">
+        <button id="btnTriggerNativeInstall" type="button"
+          class="w-full py-2.5 rounded-xl bg-black text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Install DailyTracker Now
+        </button>
+      </div>
+
+      <div class="space-y-2.5 text-xs font-semibold bg-white/60 rounded-xl p-3.5 border border-black/15">
+        <p class="font-extrabold uppercase tracking-wider text-[10px] text-black/70">Manual Home Screen Setup</p>
+        <p><strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon, then tap <strong>Add to Home Screen</strong>.</p>
+        <p><strong>Android (Chrome):</strong> Tap the <strong>&vellip; Menu</strong>, then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      </div>
+
+      <div class="space-y-2 bg-white/60 rounded-xl p-3.5 border border-black/15">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-black/75">Offline Hosting (sw.js)</span>
+          <button id="btnCopySw" type="button" class="px-2.5 py-1 rounded-lg bg-black text-amber-300 text-[11px] font-bold flex items-center gap-1">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy sw.js
+          </button>
+        </div>
+        <p class="text-[11px] font-medium text-black/75">When hosting publicly (e.g. Netlify or GitHub Pages), place a <code class="font-mono font-bold">sw.js</code> file next to <code class="font-mono font-bold">index.html</code> for offline caching.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MAX_LEVEL = 1490;
+      const XP_PER_LEVEL = 100;
+      const STORAGE_KEY = 'dailytracker_accounts_v1';
+      const SESSION_KEY = 'dailytracker_session_v1';
+
+      // Safe storage wrapper
+      const memStore = {};
+      function safeGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return memStore[key] || null;
+        }
+      }
+      function safeSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {
+          memStore[key] = val;
+        }
+      }
+
+      function loadAccounts() {
+        try {
+          const raw = safeGet(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+      function saveAccounts(accounts) {
+        safeSet(STORAGE_KEY, JSON.stringify(accounts));
+      }
+
+      // App State
+      let currentUser = null;
+      let timerInterval = null;
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      // DOM Refs
+      const authView = document.getElementById('authView');
+      const appView = document.getElementById('appView');
+      const tabRegister = document.getElementById('tabRegister');
+      const tabLogin = document.getElementById('tabLogin');
+      const registerForm = document.getElementById('registerForm');
+      const loginForm = document.getElementById('loginForm');
+      const regUsername = document.getElementById('regUsername');
+      const regPassword = document.getElementById('regPassword');
+      const confirmSaveCreds = document.getElementById('confirmSaveCreds');
+      const credSaveNotice = document.getElementById('credSaveNotice');
+      const credSaveNoticeText = document.getElementById('credSaveNoticeText');
+      const loginUsername = document.getElementById('loginUsername');
+      const loginPassword = document.getElementById('loginPassword');
+      const savedAccountsBox = document.getElementById('savedAccountsBox');
+      const savedAccountsList = document.getElementById('savedAccountsList');
+
+      const headerName = document.getElementById('headerName');
+      const headerUsername = document.getElementById('headerUsername');
+      const rankBadge = document.getElementById('rankBadge');
+      const levelDisplay = document.getElementById('levelDisplay');
+      const xpCurrent = document.getElementById('xpCurrent');
+      const xpNeeded = document.getElementById('xpNeeded');
+      const xpBarFill = document.getElementById('xpBarFill');
+      const xpStatusPill = document.getElementById('xpStatusPill');
+      const totalXpDisplay = document.getElementById('totalXpDisplay');
+      const goalsCountDisplay = document.getElementById('goalsCountDisplay');
+
+      const reminderBanner = document.getElementById('reminderBanner');
+      const reminderBannerText = document.getElementById('reminderBannerText');
+      const goalStatusBadge = document.getElementById('goalStatusBadge');
+      const goalSetupForm = document.getElementById('goalSetupForm');
+      const activeGoalRunning = document.getElementById('activeGoalRunning');
+      const goalTitleInput = document.getElementById('goalTitleInput');
+      const inputHours = document.getElementById('inputHours');
+      const inputMinutes = document.getElementById('inputMinutes');
+      const inputSeconds = document.getElementById('inputSeconds');
+      const reminderRule = document.getElementById('reminderRule');
+      const goalDifficulty = document.getElementById('goalDifficulty');
+
+      const activeGoalTitle = document.getElementById('activeGoalTitle');
+      const activeGoalMeta = document.getElementById('activeGoalMeta');
+      const timerBox = document.getElementById('timerBox');
+      const countdownDisplay = document.getElementById('countdownDisplay');
+      const reminderStatusText = document.getElementById('reminderStatusText');
+      const timerProgressPct = document.getElementById('timerProgressPct');
+      const timerProgressBar = document.getElementById('timerProgressBar');
+      const elapsedLabel = document.getElementById('elapsedLabel');
+      const totalTargetLabel = document.getElementById('totalTargetLabel');
+      const btnCompleteGoal = document.getElementById('btnCompleteGoal');
+      const btnPauseResume = document.getElementById('btnPauseResume');
+      const btnCancelGoal = document.getElementById('btnCancelGoal');
+      const runningSecondaryControls = document.getElementById('runningSecondaryControls');
+      const btnNextGoal = document.getElementById('btnNextGoal');
+      const historyList = document.getElementById('historyList');
+      const toastContainer = document.getElementById('toastContainer');
+      const btnSoundToggle = document.getElementById('btnSoundToggle');
+
+      function updateCredSaveVisual(saved) {
+        if (saved) {
+          credSaveNotice.className = 'rounded-xl bg-emerald-950 text-emerald-300 p-3 space-y-2.5 border border-emerald-500/40 transition-all';
+          credSaveNoticeText.textContent = 'Credentials confirmed saved! You can now create your account.';
+          const iconEl = credSaveNotice.querySelector('svg, i');
+          if (iconEl) {
+            const fresh = document.createElement('i');
+            fresh.setAttribute('data-lucide', 'check-circle-2');
+            fresh.className = 'w-4 h-4 shrink-0 text-emerald-300 mt-0.5';
+            iconEl.replaceWith(fresh);
+          }
+        } else {
+          credSaveNotice.className = 'rounded-xl bg-black text-amber-300 p-3 space-y-2.5 border border-black/20 transition-all';
+          credSaveNoticeText.textContent = 'Save your username & password before continuing — you need them to log back in.';
+          const iconEl = credSaveNotice.querySelector('svg, i');
+          if (iconEl) {
+            const fresh = document.createElement('i');
+            fresh.setAttribute('data-lucide', 'alert-triangle');
+            fresh.className = 'w-4 h-4 shrink-0 text-amber-300 mt-0.5';
+            iconEl.replaceWith(fresh);
+          }
+        }
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // Utility: Toast Notification
+      function showToast(message, type = 'info') {
+        const el = document.createElement('div');
+        const colors = type === 'success'
+          ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+          : type === 'warn'
+          ? 'bg-red-950 text-amber-300 border-red-500/50'
+          : 'bg-black text-amber-300 border-amber-400/30';
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border ${colors} shadow-xl text-xs font-bold flex items-center justify-between gap-2 transition-all duration-300`;
+        el.textContent = message;
+        toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 3600);
+      }
+
+      // Utility: Sound Chime via Web Audio API
+      function playChime(kind = 'reminder') {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const notes = kind === 'complete' ? [523.25, 659.25, 783.99, 1046.5] : [880, 660, 880];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = kind === 'complete' ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.001, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.26);
+          });
+        } catch (e) {}
+      }
+
+      function sendBrowserNotification(title, body) {
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, { body });
+          }
+        } catch (e) {}
+      }
+
+      function requestNotifPermission() {
+        try {
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+          }
+        } catch (e) {}
+      }
+
+      // Copy helper
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(`${label} copied: ${text}`, 'success'))
+            .catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(`${label} copied: ${text}`, 'success');
+        } catch (e) {
+          showToast('Copy failed. Please copy manually.', 'warn');
+        }
+      }
+
+      // Format seconds to HH:MM:SS
+      function formatTime(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+      }
+
+      function getRankTitle(lvl) {
+        if (lvl >= 1490) return 'Apex 1490';
+        if (lvl >= 1000) return 'Mythic';
+        if (lvl >= 600) return 'Grandmaster';
+        if (lvl >= 300) return 'Diamond';
+        if (lvl >= 100) return 'Gold Tier';
+        if (lvl >= 25) return 'Rising';
+        return 'Novice';
+      }
+
+      function computeLevelInfo(totalXp) {
+        const rawLevel = 1 + Math.floor(totalXp / XP_PER_LEVEL);
+        const level = Math.min(MAX_LEVEL, rawLevel);
+        const isMax = level >= MAX_LEVEL;
+        const currentXp = isMax ? XP_PER_LEVEL : (totalXp % XP_PER_LEVEL);
+        const pct = isMax ? 100 : Math.min(100, (currentXp / XP_PER_LEVEL) * 100);
+        return { level, currentXp, neededXp: XP_PER_LEVEL, pct, isMax };
+      }
+
+      function persistCurrentUser() {
+        if (!currentUser) return;
+        const accounts = loadAccounts();
+        const key = currentUser.usernameKey || currentUser.username.toLowerCase();
+        accounts[key] = currentUser;
+        saveAccounts(accounts);
+      }
+
+      // Auth Tab Switching
+      function switchAuthTab(mode) {
+        if (mode === 'register') {
+          registerForm.classList.remove('hidden');
+          loginForm.classList.add('hidden');
+          tabRegister.className = 'py-2.5 text-sm font-bold rounded-lg bg-black text-amber-300 transition';
+          tabLogin.className = 'py-2.5 text-sm font-bold rounded-lg text-black hover:bg-black/5 transition';
+        } else {
+          loginForm.classList.remove('hidden');
+          registerForm.classList.add('hidden');
+          tabLogin.className = 'py-2.5 text-sm font-bold rounded-lg bg-black text-amber-300 transition';
+          tabRegister.className = 'py-2.5 text-sm font-bold rounded-lg text-black hover:bg-black/5 transition';
+        }
+      }
+
+      function renderSavedAccounts() {
+        const accounts = loadAccounts();
+        const keys = Object.keys(accounts);
+        if (!keys.length) {
+          savedAccountsBox.classList.add('hidden');
+          return;
+        }
+        savedAccountsBox.classList.remove('hidden');
+        savedAccountsList.innerHTML = '';
+        keys.forEach((key) => {
+          const acc = accounts[key];
+          const label = (acc && acc.username) ? acc.username : key;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-black/10 hover:bg-black/20 text-[11px] font-mono font-bold text-black transition';
+          btn.textContent = label;
+          btn.addEventListener('click', () => {
+            switchAuthTab('login');
+            loginUsername.value = label;
+            loginPassword.focus();
+          });
+          savedAccountsList.appendChild(btn);
+        });
+      }
+
+      // Render Main App UI
+      function renderApp() {
+        if (!currentUser) return;
+        const uname = currentUser.username || currentUser.displayName || 'Player';
+        headerName.textContent = uname;
+        headerUsername.textContent = `@${uname}`;
+
+        const lvlInfo = computeLevelInfo(currentUser.totalXp || 0);
+        levelDisplay.textContent = lvlInfo.level.toLocaleString();
+        rankBadge.textContent = getRankTitle(lvlInfo.level);
+        xpCurrent.textContent = lvlInfo.currentXp;
+        xpNeeded.textContent = lvlInfo.neededXp;
+        xpBarFill.style.width = `${lvlInfo.pct}%`;
+        totalXpDisplay.textContent = (currentUser.totalXp || 0).toLocaleString();
+        goalsCountDisplay.textContent = (currentUser.completedCount || 0).toLocaleString();
+
+        const g = currentUser.activeGoal;
+        const isCompleted = Boolean(g && g.status === 'completed');
+
+        // Background & XP bar color state
+        const themeMeta = document.getElementById('themeColorMeta');
+        if (isCompleted) {
+          document.body.classList.add('goal-completed-bg');
+          if (themeMeta) themeMeta.setAttribute('content', '#22C55E');
+          xpBarFill.classList.add('xp-completed');
+          xpStatusPill.textContent = 'Goal Complete!';
+          xpStatusPill.className = 'inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-emerald-950 text-emerald-300 mb-1';
+        } else {
+          document.body.classList.remove('goal-completed-bg');
+          if (themeMeta) themeMeta.setAttribute('content', '#F7C927');
+          xpBarFill.classList.remove('xp-completed');
+          xpStatusPill.textContent = g ? 'Goal Active' : 'In Progress';
+          xpStatusPill.className = 'inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-black/10 text-black mb-1';
+        }
+
+        if (!g) {
+          goalSetupForm.classList.remove('hidden');
+          activeGoalRunning.classList.add('hidden');
+          goalStatusBadge.textContent = 'Ready';
+          goalStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-black text-amber-300';
+          reminderBanner.classList.add('hidden');
+          timerBox.classList.remove('urgent-pulse');
+        } else {
+          goalSetupForm.classList.add('hidden');
+          activeGoalRunning.classList.remove('hidden');
+          activeGoalTitle.textContent = g.title;
+          activeGoalMeta.textContent = `Reward: +${g.xpReward.toLocaleString()} XP`;
+
+          const elapsed = Math.min(g.totalSeconds, g.totalSeconds - g.remainingSeconds);
+          const pct = g.totalSeconds > 0 ? Math.min(100, Math.round((elapsed / g.totalSeconds) * 100)) : 100;
+
+          countdownDisplay.textContent = formatTime(g.remainingSeconds);
+          timerProgressPct.textContent = `${pct}%`;
+          timerProgressBar.style.width = `${pct}%`;
+          elapsedLabel.textContent = `Elapsed: ${formatTime(elapsed)}`;
+          totalTargetLabel.textContent = `Target: ${formatTime(g.totalSeconds)}`;
+
+          if (g.status === 'completed') {
+            goalStatusBadge.textContent = 'Completed';
+            goalStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-950 text-emerald-300';
+            timerProgressBar.className = 'timer-bar-fill h-full rounded-full bg-emerald-700';
+            timerBox.classList.remove('urgent-pulse');
+            reminderBanner.classList.add('hidden');
+            reminderStatusText.textContent = 'Completed before deadline!';
+            btnCompleteGoal.classList.add('hidden');
+            runningSecondaryControls.classList.add('hidden');
+            btnNextGoal.classList.remove('hidden');
+          } else if (g.status === 'expired') {
+            goalStatusBadge.textContent = 'Time Expired';
+            goalStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-600 text-white';
+            timerProgressBar.className = 'timer-bar-fill h-full rounded-full bg-red-600';
+            timerBox.classList.add('urgent-pulse');
+            reminderStatusText.textContent = 'Timer ran out — complete or reset!';
+            btnCompleteGoal.classList.remove('hidden');
+            runningSecondaryControls.classList.remove('hidden');
+            btnPauseResume.disabled = true;
+            btnPauseResume.classList.add('opacity-50');
+            btnNextGoal.classList.add('hidden');
+          } else {
+            const isLow = g.reminded;
+            goalStatusBadge.textContent = g.paused ? 'Paused' : (isLow ? 'Hurry!' : 'Running');
+            goalStatusBadge.className = isLow
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-600 text-white'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-black text-amber-300';
+            timerProgressBar.className = isLow
+              ? 'timer-bar-fill h-full rounded-full bg-red-600'
+              : 'timer-bar-fill h-full rounded-full bg-black';
+            if (isLow) timerBox.classList.add('urgent-pulse');
+            else timerBox.classList.remove('urgent-pulse');
+
+            reminderStatusText.textContent = g.reminded
+              ? 'Reminder triggered — finish your goal!'
+              : `Reminder set (${g.reminderRuleLabel})`;
+            btnCompleteGoal.classList.remove('hidden');
+            runningSecondaryControls.classList.remove('hidden');
+            btnPauseResume.disabled = false;
+            btnPauseResume.classList.remove('opacity-50');
+            btnPauseResume.innerHTML = g.paused
+              ? '<i data-lucide="play" class="w-3.5 h-3.5"></i> Resume'
+              : '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause';
+            btnNextGoal.classList.add('hidden');
+          }
+        }
+
+        renderHistory();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderHistory() {
+        const list = (currentUser && currentUser.history) ? currentUser.history : [];
+        if (!list.length) {
+          historyList.innerHTML = '<p class="text-xs font-semibold text-black/65 text-center py-3">No goals completed yet. Start your first timer above!</p>';
+          return;
+        }
+        historyList.innerHTML = '';
+        list.slice(0, 15).forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/50 border border-black/10';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-black truncate"></p>
+              <p class="text-[10px] font-bold text-black/65">${item.durationText} &bull; ${item.dateText}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-black text-emerald-300 text-[10px] font-extrabold shrink-0">+${item.xp} XP</span>
+          `;
+          row.querySelector('p').textContent = item.title;
+          historyList.appendChild(row);
+        });
+      }
+
+      // Timer Loop
+      function startTimerLoop() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (!currentUser || !currentUser.activeGoal) return;
+          const g = currentUser.activeGoal;
+          if (g.status !== 'running' || g.paused) return;
+
+          g.remainingSeconds = Math.max(0, g.remainingSeconds - 1);
+
+          // Check reminder trigger
+          if (!g.reminded && g.remainingSeconds > 0 && g.remainingSeconds <= g.remindAtSeconds) {
+            g.reminded = true;
+            const msg = `Reminder: ${formatTime(g.remainingSeconds)} left to complete "${g.title}"!`;
+            reminderBannerText.textContent = msg;
+            reminderBanner.classList.remove('hidden');
+            showToast(msg, 'warn');
+            playChime('reminder');
+            sendBrowserNotification('DailyTracker Reminder', msg);
+          }
+
+          if (g.remainingSeconds === 0) {
+            g.status = 'expired';
+            const expMsg = `Time's up for "${g.title}"! Complete it now or reset.`;
+            reminderBannerText.textContent = expMsg;
+            reminderBanner.classList.remove('hidden');
+            showToast(expMsg, 'warn');
+            playChime('reminder');
+            sendBrowserNotification('DailyTracker Timer Expired', expMsg);
+          }
+
+          persistCurrentUser();
+          renderApp();
+        }, 1000);
+      }
+
+      // EVENT LISTENERS
+      tabRegister.addEventListener('click', () => switchAuthTab('register'));
+      tabLogin.addEventListener('click', () => switchAuthTab('login'));
+
+      document.getElementById('btnCopyCreds').addEventListener('click', () => {
+        const uname = regUsername.value.trim();
+        const pw = regPassword.value;
+        if (!uname || !pw) {
+          showToast('Enter your username and password first before copying.', 'warn');
+          return;
+        }
+        copyText(`DailyTracker Login — Username: ${uname} | Password: ${pw}`, 'Login credentials');
+        confirmSaveCreds.checked = true;
+        updateCredSaveVisual(true);
+      });
+
+      confirmSaveCreds.addEventListener('change', () => {
+        updateCredSaveVisual(confirmSaveCreds.checked);
+      });
+
+      [regUsername, regPassword].forEach((input) => {
+        input.addEventListener('input', () => {
+          if (confirmSaveCreds.checked) {
+            confirmSaveCreds.checked = false;
+            updateCredSaveVisual(false);
+          }
+        });
+      });
+
+      document.getElementById('btnCopyActiveUser').addEventListener('click', () => {
+        if (currentUser) copyText(currentUser.username || currentUser.displayName, 'Username');
+      });
+
+      // Password visibility toggles
+      document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.getAttribute('data-toggle-pw'));
+          if (!input) return;
+          const isHidden = input.type === 'password';
+          input.type = isHidden ? 'text' : 'password';
+          btn.innerHTML = isHidden
+            ? '<i data-lucide="eye-off" class="w-4 h-4"></i>'
+            : '<i data-lucide="eye" class="w-4 h-4"></i>';
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      // Register Submit
+      registerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawUsername = regUsername.value.trim();
+        const usernameKey = rawUsername.toLowerCase();
+        const pw = regPassword.value;
+
+        if (!/^[a-zA-Z0-9_-]{3,24}$/.test(rawUsername)) {
+          showToast('Username must be 3–24 characters (letters, numbers, _ or -).', 'warn');
+          return;
+        }
+        if (pw.length < 4) {
+          showToast('Password must be at least 4 characters.', 'warn');
+          return;
+        }
+        if (!confirmSaveCreds.checked) {
+          showToast('Please save your username & password and check the confirmation box first!', 'warn');
+          credSaveNotice.classList.add('urgent-pulse', 'ring-2', 'ring-red-500');
+          setTimeout(() => credSaveNotice.classList.remove('urgent-pulse', 'ring-2', 'ring-red-500'), 1800);
+          return;
+        }
+
+        const accounts = loadAccounts();
+        if (accounts[usernameKey]) {
+          showToast('That username is already taken. Choose another or Sign In.', 'warn');
+          return;
+        }
+
+        const newUser = {
+          username: rawUsername,
+          usernameKey,
+          password: pw,
+          totalXp: 0,
+          completedCount: 0,
+          activeGoal: null,
+          history: []
+        };
+        accounts[usernameKey] = newUser;
+        saveAccounts(accounts);
+        safeSet(SESSION_KEY, usernameKey);
+        currentUser = newUser;
+        regUsername.value = '';
+        regPassword.value = '';
+        confirmSaveCreds.checked = false;
+        updateCredSaveVisual(false);
+        enterApp();
+        showToast(`Account created! Welcome, ${rawUsername}!`, 'success');
+      });
+
+      // Login Submit
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const usernameKey = loginUsername.value.trim().toLowerCase();
+        const pw = loginPassword.value;
+        const accounts = loadAccounts();
+        const user = accounts[usernameKey];
+        if (!user || user.password !== pw) {
+          showToast('Invalid username or password.', 'warn');
+          return;
+        }
+        safeSet(SESSION_KEY, usernameKey);
+        currentUser = user;
+        loginPassword.value = '';
+        enterApp();
+        showToast(`Welcome back, ${user.username || user.displayName}!`, 'success');
+      });
+
+      // Logout
+      document.getElementById('btnLogout').addEventListener('click', () => {
+        if (timerInterval) clearInterval(timerInterval);
+        currentUser = null;
+        safeSet(SESSION_KEY, '');
+        document.body.classList.remove('goal-completed-bg');
+        appView.classList.add('hidden');
+        authView.classList.remove('hidden');
+        confirmSaveCreds.checked = false;
+        updateCredSaveVisual(false);
+        renderSavedAccounts();
+      });
+
+      // Sound Toggle
+      btnSoundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        btnSoundToggle.innerHTML = soundEnabled
+          ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
+          : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+        if (window.lucide) window.lucide.createIcons();
+        showToast(soundEnabled ? 'Reminder sound ON' : 'Reminder sound OFF');
+      });
+
+      // Preset time buttons
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [h, m, s] = btn.getAttribute('data-preset').split(',');
+          inputHours.value = h;
+          inputMinutes.value = m;
+          inputSeconds.value = s;
+        });
+      });
+
+      // Start Goal
+      goalSetupForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        requestNotifPermission();
+        const title = goalTitleInput.value.trim();
+        const h = Math.max(0, parseInt(inputHours.value || '0', 10) || 0);
+        const m = Math.max(0, parseInt(inputMinutes.value || '0', 10) || 0);
+        const s = Math.max(0, parseInt(inputSeconds.value || '0', 10) || 0);
+        const totalSeconds = h * 3600 + m * 60 + s;
+
+        if (!title) {
+          showToast('Please enter a goal target.', 'warn');
+          return;
+        }
+        if (totalSeconds <= 0) {
+          showToast('Please set a completion time greater than 0 seconds.', 'warn');
+          return;
+        }
+
+        const ruleVal = reminderRule.value;
+        let remindAtSeconds = Math.floor(totalSeconds * 0.25);
+        let reminderRuleLabel = 'at 25% left';
+        if (ruleVal === '50') {
+          remindAtSeconds = Math.floor(totalSeconds * 0.5);
+          reminderRuleLabel = 'at 50% left';
+        } else if (ruleVal === '60s') {
+          remindAtSeconds = Math.min(totalSeconds - 1, 60);
+          reminderRuleLabel = '1 min left';
+        } else if (ruleVal === '10s') {
+          remindAtSeconds = Math.min(totalSeconds - 1, 10);
+          reminderRuleLabel = '10 sec left';
+        }
+        remindAtSeconds = Math.max(1, remindAtSeconds);
+
+        const xpReward = parseInt(goalDifficulty.value, 10) || 100;
+
+        currentUser.activeGoal = {
+          title,
+          totalSeconds,
+          remainingSeconds: totalSeconds,
+          remindAtSeconds,
+          reminderRuleLabel,
+          xpReward,
+          reminded: false,
+          paused: false,
+          status: 'running'
+        };
+        persistCurrentUser();
+        goalTitleInput.value = '';
+        renderApp();
+        startTimerLoop();
+        showToast('Goal timer started! Stay on target.', 'info');
+      });
+
+      // Pause / Resume
+      btnPauseResume.addEventListener('click', () => {
+        if (!currentUser || !currentUser.activeGoal) return;
+        const g = currentUser.activeGoal;
+        if (g.status !== 'running') return;
+        g.paused = !g.paused;
+        persistCurrentUser();
+        renderApp();
+      });
+
+      // Cancel / Reset Goal
+      btnCancelGoal.addEventListener('click', () => {
+        if (!currentUser) return;
+        currentUser.activeGoal = null;
+        persistCurrentUser();
+        renderApp();
+      });
+
+      // Complete Goal Target
+      btnCompleteGoal.addEventListener('click', () => {
+        if (!currentUser || !currentUser.activeGoal) return;
+        const g = currentUser.activeGoal;
+        if (g.status === 'completed') return;
+
+        g.status = 'completed';
+        g.paused = true;
+
+        const prevLevel = computeLevelInfo(currentUser.totalXp || 0).level;
+        const maxPossibleXp = (MAX_LEVEL - 1) * XP_PER_LEVEL;
+        currentUser.totalXp = Math.min(maxPossibleXp, (currentUser.totalXp || 0) + g.xpReward);
+        currentUser.completedCount = (currentUser.completedCount || 0) + 1;
+        const newLevel = computeLevelInfo(currentUser.totalXp).level;
+
+        const now = new Date();
+        currentUser.history = currentUser.history || [];
+        currentUser.history.unshift({
+          title: g.title,
+          xp: g.xpReward,
+          durationText: formatTime(g.totalSeconds - g.remainingSeconds),
+          dateText: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+
+        persistCurrentUser();
+        renderApp();
+        playChime('complete');
+
+        try {
+          if (window.confetti) {
+            window.confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
+          }
+        } catch (e) {}
+
+        if (newLevel > prevLevel) {
+          showToast(`Goal Complete! Leveled up to Level ${newLevel}!`, 'success');
+        } else {
+          showToast(`Goal Complete! +${g.xpReward} XP earned!`, 'success');
+        }
+      });
+
+      // Start Next Goal (returns background to gold)
+      btnNextGoal.addEventListener('click', () => {
+        if (!currentUser) return;
+        currentUser.activeGoal = null;
+        persistCurrentUser();
+        renderApp();
+      });
+
+      // Dismiss Banner
+      document.getElementById('btnDismissBanner').addEventListener('click', () => {
+        reminderBanner.classList.add('hidden');
+      });
+
+      // Clear History
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        if (!currentUser) return;
+        currentUser.history = [];
+        persistCurrentUser();
+        renderHistory();
+      });
+
+      function enterApp() {
+        authView.classList.add('hidden');
+        appView.classList.remove('hidden');
+        renderApp();
+        if (currentUser.activeGoal && currentUser.activeGoal.status === 'running') {
+          startTimerLoop();
+        }
+      }
+
+      // PWA Support
+      let deferredInstallPrompt = null;
+      const pwaModal = document.getElementById('pwaModal');
+      const nativeInstallBox = document.getElementById('nativeInstallBox');
+      const btnInstallPwa = document.getElementById('btnInstallPwa');
+      const btnClosePwaModal = document.getElementById('btnClosePwaModal');
+      const btnTriggerNativeInstall = document.getElementById('btnTriggerNativeInstall');
+      const btnCopySw = document.getElementById('btnCopySw');
+
+      const swSnippet = `const CACHE = 'dailytracker-v1';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])));
+});
+self.addEventListener('fetch', (e) => {
+  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+});`;
+
+      // Attach dynamic Web App Manifest
+      try {
+        const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2309090b'/%3E%3Cpath d='M168 112h176M168 400h176M192 112v56c0 36 28 66 64 88-36 22-64 52-64 88v56M320 112v56c0 36-28 66-64 88 36 22 64 52 64 88v56' fill='none' stroke='%23F7C927' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+        const manifestObj = {
+          name: 'DailyTracker — Goal Tracker',
+          short_name: 'DailyTracker',
+          description: 'Level 1 to 1,490 timed goal tracker',
+          start_url: '.',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#F7C927',
+          theme_color: '#F7C927',
+          icons: [
+            { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+
+      // Register Service Worker when hosted over HTTPS or localhost
+      try {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        nativeInstallBox.classList.remove('hidden');
+        document.getElementById('installBtnLabel').textContent = 'Install';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        nativeInstallBox.classList.add('hidden');
+        pwaModal.classList.add('hidden');
+        showToast('DailyTracker installed on your device!', 'success');
+      });
+
+      btnInstallPwa.addEventListener('click', () => {
+        pwaModal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      btnClosePwaModal.addEventListener('click', () => {
+        pwaModal.classList.add('hidden');
+      });
+
+      pwaModal.addEventListener('click', (e) => {
+        if (e.target === pwaModal) pwaModal.classList.add('hidden');
+      });
+
+      btnTriggerNativeInstall.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        try {
+          await deferredInstallPrompt.userChoice;
+        } catch (e) {}
+        deferredInstallPrompt = null;
+        nativeInstallBox.classList.add('hidden');
+      });
+
+      btnCopySw.addEventListener('click', () => {
+        copyText(swSnippet, 'sw.js');
+      });
+
+      // Opening Welcome Modal
+      const welcomeModal = document.getElementById('welcomeModal');
+      const btnEnterApp = document.getElementById('btnEnterApp');
+      if (btnEnterApp && welcomeModal) {
+        btnEnterApp.addEventListener('click', () => {
+          welcomeModal.classList.add('hidden');
+        });
+      }
+
+      // Init
+      renderSavedAccounts();
+      const savedSession = safeGet(SESSION_KEY);
+      if (savedSession) {
+        const accounts = loadAccounts();
+        if (accounts[savedSession]) {
+          currentUser = accounts[savedSession];
+          enterApp();
+        }
+      }
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
